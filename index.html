@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>حساب الدخل اليومي</title>
+<style>
+:root{--bg:#f1f4f9;--card:#fff;--tx:#0f1c2e;--mut:#6b778a;--ac:#1e4fd8;--acbg:#e8efff;--bd:#e2e8f0;--bad:#c0392b;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1220;--card:#131c2e;--tx:#e8edf5;--mut:#8a97ab;--ac:#4f83f0;--acbg:#1a2a4d;--bd:#22304a;--bad:#ff8a7a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1220;--card:#131c2e;--tx:#e8edf5;--mut:#8a97ab;--ac:#4f83f0;--acbg:#1a2a4d;--bd:#22304a;--bad:#ff8a7a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;padding:16px;max-width:520px;margin-inline:auto}
+h1{font-size:19px;font-weight:700;margin:6px 2px 16px;letter-spacing:.2px}
+h2{font-size:14px;font-weight:700;margin:0 0 8px;padding-inline-start:10px;border-inline-start:3px solid var(--ac)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(15,28,46,.06)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid .card{margin:0}
+.grid{margin-bottom:12px}
+.k{font-size:12px;color:var(--mut)}
+.v{font-size:22px;font-weight:700}
+.big{background:linear-gradient(135deg,#14284b,#1e4fd8);border:0;color:#fff;padding:20px 18px}
+.big .k{color:rgba(255,255,255,.75)}
+.big .v{font-size:34px;color:#fff;margin-top:4px}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd)}
+.row:last-child{border:0}
+.day{flex:1;min-width:0}
+.day b{display:block}
+.day span{font-size:12px;color:var(--mut)}
+.st{display:flex;align-items:center;gap:8px}
+.st button{width:36px;height:36px;border-radius:50%;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:20px}
+.n{min-width:22px;text-align:center;font-weight:700;font-size:18px}
+.p{min-width:44px;text-align:left;font-weight:700;color:var(--ac)}
+input,textarea{font:inherit;padding:9px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);width:100%}
+.add{display:flex;gap:8px;margin-top:6px}
+.add button,.btn{padding:9px 14px;border-radius:10px;border:0;background:var(--ac);color:#fff;font:inherit;white-space:nowrap}
+.btn.g{background:var(--bg);color:var(--tx);border:1px solid var(--bd)}
+.del{background:none;border:0;color:var(--bad);font-size:12px;padding:4px}
+.note{margin-top:6px;font-size:13px;padding:6px 8px}
+.rule{font-size:12px;color:var(--mut);line-height:1.7}
+.chart{display:flex;align-items:flex-end;gap:6px;height:110px;margin:8px 0 4px}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:10px;color:var(--mut)}
+.bar i{display:block;width:100%;background:var(--ac);border-radius:5px 5px 0 0;min-height:2px}
+.ro .rw{display:none!important}
+.ro .note:placeholder-shown{display:none}
+.live{font-size:12px;font-weight:400;color:var(--mut);margin-inline-start:6px}
+.set{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.set label{font-size:12px;color:var(--mut)}
+</style>
+</head>
+<body>
+<h1>حساب الدخل اليومي <span id="live" class="live"></span></h1>
+
+<div class="card big"><div class="k">المجموع الكلي (آلاف)</div><div class="v" id="total">0</div></div>
+<div class="grid">
+  <div class="card"><div class="k">واصل (المستلم)</div><div class="v" id="recv">0</div></div>
+  <div class="card"><div class="k">الباقي لك</div><div class="v" id="left">0</div></div>
+</div>
+
+<div class="card" id="auth" style="display:none">
+  <div id="loginForm"><h2>دخول للتعديل</h2>
+    <input id="em" type="email" dir="ltr" placeholder="الإيميل" autocomplete="username">
+    <div class="add"><input id="pw" type="password" dir="ltr" placeholder="كلمة السر" autocomplete="current-password"><button onclick="doLogin()">دخول</button></div>
+    <div class="k" id="aerr" style="margin-top:6px"></div></div>
+  <div id="outForm" style="display:none"><button class="btn g" onclick="doLogout()">تسجيل خروج</button></div>
+</div>
+
+<div class="card">
+  <h2>سجل الدفعات</h2>
+  <div class="add"><input id="pa" type="number" inputmode="decimal" placeholder="المبلغ"><input id="pdt" type="date"><button onclick="addPay()">سجّل</button></div>
+  <div id="pays"></div>
+</div>
+
+<div class="card">
+  <h2>الأيام</h2>
+  <div class="add"><input id="dt" type="date"><button onclick="addDay()">أضف يوم</button></div>
+  <div id="list"></div>
+</div>
+
+<div class="card">
+  <h2>ملخص الأسابيع</h2>
+  <div class="chart" id="chart"></div>
+  <div id="weeks"></div>
+</div>
+
+<div class="card">
+  <h2>الأسعار (بالآلاف)</h2>
+  <div class="set">
+    <div><label>بدون تنظيف</label><input id="s_z" type="number" inputmode="decimal"></div>
+    <div><label>خدمة الصالون</label><input id="s_s" type="number" inputmode="decimal"></div>
+    <div><label>كل تنظيفتين</label><input id="s_p" type="number" inputmode="decimal"></div>
+    <div><label>تنظيفة فردية</label><input id="s_o" type="number" inputmode="decimal"></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>نسخة احتياطية</h2>
+  <div class="rule">اضغط "نسخ" واحفظ النص في الملاحظات. لاسترجاعها: الصقه في الخانة واضغط "استرجاع".</div>
+  <textarea id="bk" rows="3" placeholder="النص يظهر هنا"></textarea>
+  <div class="add"><button class="btn" onclick="expo()">نسخ</button><button class="btn g" onclick="impo()">استرجاع</button><span id="msg" class="k" style="align-self:center"></span></div>
+</div>
+
+<script>
+var D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],K='dailyjob_v1';
+var S={days:{},notes:{},pays:[],set:{z:10,s:5,p:15,o:10},rec:0};
+function ymd(d){var m=d.getMonth()+1,x=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(x<10?'0':'')+x}
+function pd(s){var a=s.split('-');return new Date(+a[0],+a[1]-1,+a[2])}
+function wkey(k){var d=pd(k);d.setDate(d.getDate()-d.getDay());return ymd(d)}
+function esc(s){return String(s||'').replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+var today=new Date(),ts=ymd(today);
+function load(){
+  try{var r=JSON.parse(localStorage.getItem(K));if(r){for(var x in r)S[x]=r[x]}}catch(e){}
+  S.set=Object.assign({z:10,s:5,p:15,o:10},S.set||{});
+  S.notes=S.notes||{};S.pays=S.pays||[];S.days=S.days||{};
+  if(S.rec>0){S.pays.push({d:ts,a:S.rec});S.rec=0}
+  if(S.days[ts]===undefined)S.days[ts]=0;
+}
+var RO=false,ref=null,timer=null,dirty=false;
+function setLive(t){var e=document.getElementById('live');if(e)e.textContent=t}
+function save(){if(RO)return;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}
+if(ref){dirty=true;clearTimeout(timer);timer=setTimeout(function(){ref.set(JSON.parse(JSON.stringify(S))).then(function(){dirty=false;setLive('● مباشر')},function(){dirty=false;setLive('تعذرت المزامنة')})},400)}}
+function norm(){S.set=Object.assign({z:10,s:5,p:15,o:10},S.set||{});S.notes=S.notes||{};S.pays=S.pays||[];S.days=S.days||{}}
+function pay(n){var c=S.set;return n==0?c.z:c.s+Math.floor(n/2)*c.p+(n%2)*c.o}
+function addDay(){var v=dt.value;if(!v)return;if(S.days[v]===undefined)S.days[v]=0;save();render()}
+function chg(k,d){S.days[k]=Math.max(0,(S.days[k]||0)+d);save();render()}
+function del(k){delete S.days[k];delete S.notes[k];save();render()}
+function setNote(k,v){S.notes[k]=v;save()}
+function addPay(){var a=parseFloat(pa.value);if(!a||!pdt.value)return;S.pays.push({d:pdt.value,a:a});pa.value='';save();render()}
+function delPay(i){S.pays.splice(i,1);save();render()}
+function initSet(){['z','s','p','o'].forEach(function(f){var e=document.getElementById('s_'+f);e.value=S.set[f];e.oninput=function(){S.set[f]=parseFloat(e.value)||0;save();render()}})}
+function expo(){var t=JSON.stringify(S);bk.value=t;bk.select();var ok=false;try{navigator.clipboard.writeText(t).then(function(){msg.textContent='تم النسخ ✓'},function(){msg.textContent='انسخ النص يدوياً'});ok=true}catch(e){}if(!ok)msg.textContent='انسخ النص يدوياً'}
+function impo(){try{var r=JSON.parse(bk.value);if(!r||typeof r.days!=='object')throw 0;S=r;norm();save();initSet();render();msg.textContent='تم الاسترجاع ✓'}catch(e){msg.textContent='النص غير صالح'}}
+function render(){
+  var wk=wkey(ts),mk=ts.slice(0,7),t=0,w=0,m=0,h='',W={};
+  var keys=Object.keys(S.days).sort().reverse();
+  keys.forEach(function(k){
+    var n=S.days[k],p=pay(n);t+=p;if(k>=wk&&k<=ts)w+=p;if(k.slice(0,7)==mk)m+=p;
+    var wy=wkey(k);W[wy]=W[wy]||{i:0,n:0,d:0};W[wy].i+=p;W[wy].n+=n;if(n>0)W[wy].d++;
+    h+='<div class="row"><div class="day"><b>'+D[pd(k).getDay()]+(k==ts?' (اليوم)':'')+'</b><span>'+k+' · <button class="del rw" onclick="del(\''+k+'\')">حذف</button></span>'+
+    '<input class="note" placeholder="ملاحظة…"'+(RO?' readonly':'')+' value="'+esc(S.notes[k])+'" onchange="setNote(\''+k+'\',this.value)"></div>'+
+    '<div class="st"><button class="rw" onclick="chg(\''+k+'\',-1)">−</button><span class="n">'+n+'</span><button class="rw" onclick="chg(\''+k+'\',1)">+</button></div>'+
+    '<div class="p">'+p+'</div></div>';
+  });
+  list.innerHTML=h||'<div class="k">ما في أيام بعد</div>';
+  var rc=0,ph='';
+  S.pays.slice().map(function(x,i){return{x:x,i:i}}).sort(function(a,b){return a.x.d<b.x.d?1:-1}).forEach(function(o){
+    rc+=o.x.a;ph+='<div class="row"><div class="day"><b>'+o.x.a+'</b><span>'+o.x.d+'</span></div><button class="del rw" onclick="delPay('+o.i+')">حذف</button></div>'});
+  S.pays.forEach(function(){});
+  rc=S.pays.reduce(function(a,x){return a+x.a},0);
+  pays.innerHTML=ph||'<div class="k" style="margin-top:8px">ما سجلت دفعات بعد</div>';
+  total.textContent=t;recv.textContent=rc;left.textContent=t-rc;
+  var wl=Object.keys(W).sort().reverse(),mx=1;
+  wl.slice(0,8).forEach(function(k){mx=Math.max(mx,W[k].i)});
+  chart.innerHTML=wl.slice(0,8).reverse().map(function(k){return'<div class="bar">'+W[k].i+'<i style="height:'+Math.round(W[k].i/mx*80)+'%"></i>'+k.slice(5)+'</div>'}).join('');
+  weeks.innerHTML=wl.map(function(k){var o=W[k];return'<div class="row"><div class="day"><b>أسبوع '+k+'</b><span>'+o.d+' أيام عمل · '+o.n+' تنظيفة</span></div><div class="p">'+o.i+'</div></div>'}).join('');
+}
+var $=function(i){return document.getElementById(i)};
+['total','recv','left','pays','list','chart','weeks','pa','pdt','dt','bk','msg'].forEach(function(i){window[i]=$(i)});
+load();dt.value=ts;pdt.value=ts;initSet();render();
+[pa.parentNode,dt.parentNode,$('s_z').closest('.card'),bk.closest('.card')].forEach(function(e){e.classList.add('rw')});
+var RAPI=null;
+function doLogin(){var a=document.getElementById('aerr');a.textContent='';RAPI.login(document.getElementById('em').value.trim(),document.getElementById('pw').value).catch(function(){a.textContent='الإيميل أو كلمة السر غير صحيحة'})}
+function doLogout(){RAPI.logout()}
+window.initRemote=function(api){
+  RAPI=api;var L=S,first=true,have=null,body=document.body;
+  document.getElementById('auth').style.display='block';
+  RO=true;body.classList.add('ro');
+  S={days:{},notes:{},pays:[],set:{z:10,s:5,p:15,o:10}};render();setLive('جاري الاتصال…');
+  ref={set:function(d){return api.set(d)}};
+  api.onData(function(d){
+    have=!!d;
+    if(!RO&&dirty)return;
+    if(d){
+      S=JSON.parse(JSON.stringify(d));norm();
+      if(!RO&&S.days[ts]===undefined){S.days[ts]=0;save()}
+      if(first){initSet();first=false}
+      render();setLive(RO?'● مباشر · عرض فقط':'● مباشر');
+    }else if(!RO){S=L;norm();initSet();render();save()}
+    else setLive('بانتظار البيانات')
+  },function(){setLive('تعذر الاتصال')});
+  api.onAuth(function(u){
+    RO=!u;body.classList.toggle('ro',RO);
+    document.getElementById('loginForm').style.display=u?'none':'block';
+    document.getElementById('outForm').style.display=u?'block':'none';
+    if(u&&have===false){S=L;norm();initSet();first=false;render();save()}
+    else if(u&&have){if(S.days[ts]===undefined){S.days[ts]=0;save()}render()}
+    setLive(u?'● مباشر':'● مباشر · عرض فقط');
+  });
+};
+</script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getDatabase,ref,set,onValue} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+// الصق إعدادات Firebase هنا (من لوحة Firebase > Project settings)
+const cfg={
+  apiKey:"AIzaSyD9fj8VkH9sWnSVQ1l-vgRC0VgC-18GZjk",
+  authDomain:"incomapp-d4800.firebaseapp.com",
+  databaseURL:"https://incomapp-d4800-default-rtdb.firebaseio.com",
+  projectId:"incomapp-d4800",
+  appId:"1:167509107516:web:8ffa201f7d7af3a6d93439"
+};
+
+if(cfg.apiKey&&cfg.apiKey!=="PASTE_HERE"){
+  const app=initializeApp(cfg),db=getDatabase(app),auth=getAuth(app),r=ref(db,"state");
+  window.initRemote({
+    onData:(cb,err)=>onValue(r,s=>cb(s.val()),err),
+    set:d=>set(r,d),
+    onAuth:cb=>onAuthStateChanged(auth,cb),
+    login:(e,p)=>signInWithEmailAndPassword(auth,e,p),
+    logout:()=>signOut(auth)
+  });
+}
+</script>
+</body>
+</html>
